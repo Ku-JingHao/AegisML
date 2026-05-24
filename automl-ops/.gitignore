@@ -1,0 +1,102 @@
+# =========================
+# 🐍 Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# =========================
+# 🧪 Jupyter / Data Science
+# =========================
+.ipynb_checkpoints/
+*.ipynb
+
+# =========================
+# 📊 Data / Models (IMPORTANT)
+# =========================
+data/
+datasets/
+*.csv
+*.tsv
+*.parquet
+*.h5
+*.hdf5
+*.pkl
+*.joblib
+models/
+checkpoints/
+
+# =========================
+# 🔐 Environment variables
+# =========================
+.env
+*.env
+
+# =========================
+# 🐳 Containers (Docker/Podman)
+# =========================
+*.log
+docker-compose.override.yml
+
+# =========================
+# 🖥️ OS files
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# 💻 IDEs / Editors
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# =========================
+# 🧾 Logs & temp files
+# =========================
+logs/
+*.log
+tmp/
+temp/
+
+# =========================
+# 📦 Node (if frontend exists)
+# =========================
+node_modules/
+dist/
+
+# =========================
+# 🔑 Secrets / Keys
+# =========================
+*.pem
+*.key
+*.crt
+
+# =========================
+# 🧠 ML / Experiment tracking
+# =========================
+mlruns/
+wandb/
+tensorboard/
+runs/
+
+# =========================
+# ⚙️ System / misc
+# =========================
+*.bak
+*.tmp
+*.cache
