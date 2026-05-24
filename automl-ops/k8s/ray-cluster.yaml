@@ -1,0 +1,157 @@
+---
+# Ray Cluster — Head Node Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ray-head
+  namespace: automl-ops
+  labels:
+    app: ray-head
+    component: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ray-head
+  template:
+    metadata:
+      labels:
+        app: ray-head
+    spec:
+      containers:
+        - name: ray-head
+          image: rayproject/ray:2.10.0-py311
+          command:
+            - bash
+            - -c
+            - >
+              ray start --head
+              --node-ip-address=$(MY_POD_IP)
+              --port=6379
+              --ray-client-server-port=10001
+              --dashboard-host=0.0.0.0
+              --dashboard-port=8265
+              --num-cpus=$(RAY_NUM_CPUS)
+              --block
+          env:
+            - name: MY_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: RAY_NUM_CPUS
+              value: "4"
+            - name: RAY_OBJECT_STORE_MEMORY
+              value: "4000000000"
+          ports:
+            - containerPort: 6379
+              name: gcs
+            - containerPort: 10001
+              name: client
+            - containerPort: 8265
+              name: dashboard
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+          readinessProbe:
+            exec:
+              command: ["ray", "status"]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["ray", "status"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: ray-tmp
+              mountPath: /tmp/ray
+      volumes:
+        - name: ray-tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ray-head-svc
+  namespace: automl-ops
+spec:
+  selector:
+    app: ray-head
+  ports:
+    - name: gcs
+      port: 6379
+      targetPort: 6379
+    - name: client
+      port: 10001
+      targetPort: 10001
+    - name: dashboard
+      port: 8265
+      targetPort: 8265
+---
+# Ray Worker Deployment (horizontally scalable)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ray-worker
+  namespace: automl-ops
+  labels:
+    app: ray-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ray-worker
+  template:
+    metadata:
+      labels:
+        app: ray-worker
+    spec:
+      containers:
+        - name: ray-worker
+          image: rayproject/ray:2.10.0-py311
+          command:
+            - bash
+            - -c
+            - >
+              sleep 10 &&
+              ray start
+              --address=ray-head-svc:6379
+              --num-cpus=$(RAY_NUM_CPUS)
+              --block
+          env:
+            - name: RAY_NUM_CPUS
+              value: "4"
+            - name: RAY_OBJECT_STORE_MEMORY
+              value: "2000000000"
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+---
+# HorizontalPodAutoscaler for Ray workers
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ray-worker-hpa
+  namespace: automl-ops
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ray-worker
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
