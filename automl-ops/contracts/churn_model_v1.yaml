@@ -1,0 +1,65 @@
+# Data Contract: churn_model v1
+
+model_id: churn_model
+version: v1
+owner: data-science-team@company.com
+sla_latency_ms: 200
+sla_availability: 0.999
+
+input_schema:
+  - name: tenure_months
+    dtype: float
+    required: true
+    range: [0, 360]
+
+  - name: monthly_charges
+    dtype: float
+    required: true
+    range: [0, 10000]
+
+  - name: num_products
+    dtype: int
+    required: true
+    range: [1, 20]
+
+  - name: support_tickets_last_90d
+    dtype: int
+    required: false
+    range: [0, 100]
+
+  - name: last_login_days_ago
+    dtype: float
+    required: false
+    range: [0, 730]
+
+  - name: contract_type
+    dtype: string
+    required: true
+    allowed_values: [monthly, annual, two_year]
+
+  - name: payment_method
+    dtype: string
+    required: false
+    allowed_values: [credit_card, bank_transfer, check, auto_pay]
+
+output_schema:
+  - name: churn_probability
+    dtype: float
+    range: [0.0, 1.0]
+
+  - name: risk_segment
+    dtype: string
+    allowed_values: [low, medium, high, very_high]
+
+drift_thresholds:
+  psi_warn: 0.10
+  psi_critical: 0.25
+  ks_warn: 0.05
+  ks_critical: 0.10
+  performance_proxy_floor_auc: 0.78
+
+retraining_policy:
+  mode: threshold_triggered
+  cooldown_hours: 48
+  max_retrains_per_week: 2
+  data_lookback_days: 60

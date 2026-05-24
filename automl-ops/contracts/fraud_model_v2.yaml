@@ -1,0 +1,77 @@
+# Data Contract: fraud_model v2
+# Registered at model onboarding time.
+# This file is the source of truth for input/output schema, drift thresholds,
+# and retraining policy for this model.
+
+model_id: fraud_model
+version: v2
+owner: data-science-team@company.com
+sla_latency_ms: 50
+sla_availability: 0.9999
+
+input_schema:
+  - name: transaction_amount
+    dtype: float
+    required: true
+    range: [0, 1000000]
+
+  - name: merchant_category
+    dtype: string
+    required: true
+    allowed_values:
+      - retail
+      - food_beverage
+      - travel
+      - entertainment
+      - healthcare
+      - utilities
+      - other
+
+  - name: user_age_bucket
+    dtype: int
+    required: false
+    range: [0, 10]
+
+  - name: transaction_hour
+    dtype: int
+    required: true
+    range: [0, 23]
+
+  - name: days_since_last_transaction
+    dtype: float
+    required: false
+    range: [0, 3650]
+
+  - name: account_balance_usd
+    dtype: float
+    required: false
+    range: [0, 10000000]
+
+  - name: is_international
+    dtype: int
+    required: true
+    allowed_values: [0, 1]
+
+output_schema:
+  - name: fraud_probability
+    dtype: float
+    range: [0.0, 1.0]
+
+  - name: decision
+    dtype: string
+    allowed_values: [APPROVE, REVIEW, DECLINE]
+
+drift_thresholds:
+  psi_warn: 0.10
+  psi_critical: 0.25
+  ks_warn: 0.05
+  ks_critical: 0.10
+  js_warn: 0.05
+  js_critical: 0.15
+  performance_proxy_floor_auc: 0.82
+
+retraining_policy:
+  mode: threshold_triggered
+  cooldown_hours: 24
+  max_retrains_per_week: 3
+  data_lookback_days: 90
