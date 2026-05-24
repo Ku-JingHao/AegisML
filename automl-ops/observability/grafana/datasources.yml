@@ -1,0 +1,25 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+
+  - name: PostgreSQL
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    database: automl_ops
+    user: ${POSTGRES_USER:-automl}
+    secureJsonData:
+      password: ${POSTGRES_PASSWORD:-changeme}
+    jsonData:
+      sslmode: disable
+      maxOpenConns: 5
+      maxIdleConns: 2
+      postgresVersion: 1600
+      timescaledb: false
+    editable: true

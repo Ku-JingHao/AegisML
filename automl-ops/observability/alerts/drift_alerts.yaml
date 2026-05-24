@@ -1,0 +1,78 @@
+groups:
+  - name: automl_drift_alerts
+    rules:
+      - alert: ModelDriftWarning
+        expr: automl_model_aggregate_psi > 0.10
+        for: 10m
+        labels:
+          severity: warning
+          team: ml-platform
+        annotations:
+          summary: "Drift warning for {{ $labels.model_id }}"
+          description: >
+            Model {{ $labels.model_id }} has PSI={{ $value | humanize }} > 0.10 (warning threshold).
+            Review the Fleet Overview dashboard for feature-level breakdown.
+
+      - alert: ModelDriftCritical
+        expr: automl_model_aggregate_psi > 0.25
+        for: 5m
+        labels:
+          severity: critical
+          team: ml-platform
+        annotations:
+          summary: "CRITICAL drift for {{ $labels.model_id }}"
+          description: >
+            Model {{ $labels.model_id }} has PSI={{ $value | humanize }} > 0.25 (critical threshold).
+            Retraining pipeline should be triggered automatically.
+
+      - alert: PerformanceProxyDrop
+        expr: |
+          (
+            automl_model_performance_proxy_auc
+            - automl_model_performance_proxy_auc offset 7d
+          ) / automl_model_performance_proxy_auc offset 7d < -0.05
+        for: 1h
+        labels:
+          severity: warning
+          team: ml-platform
+        annotations:
+          summary: "Performance proxy dropped >5% WoW for {{ $labels.model_id }}"
+          description: >
+            Model {{ $labels.model_id }} performance proxy AUC dropped by more than 5%
+            compared to the same time last week.
+
+      - alert: RetrainingFlowFailed
+        expr: automl_retraining_failed_total > 0
+        for: 1m
+        labels:
+          severity: critical
+          team: ml-platform
+        annotations:
+          summary: "Retraining flow failed for {{ $labels.model_id }}"
+          description: >
+            The retraining pipeline for {{ $labels.model_id }} has failed.
+            Manual intervention may be required.
+
+      - alert: SchemaViolationHigh
+        expr: automl_schema_violation_rate > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          team: data-engineering
+        annotations:
+          summary: "Schema violation rate >5% for {{ $labels.model_id }}"
+          description: >
+            More than 5% of incoming prediction requests for {{ $labels.model_id }}
+            are violating the registered data contract. Check upstream pipeline.
+
+      - alert: CanaryDegradation
+        expr: automl_canary_error_rate > automl_production_error_rate * 1.05
+        for: 5m
+        labels:
+          severity: critical
+          team: ml-platform
+        annotations:
+          summary: "Canary model degraded for {{ $labels.model_id }}"
+          description: >
+            Canary error rate ({{ $value | humanize }}) exceeds production error rate
+            by more than 5% for model {{ $labels.model_id }}. Auto-rollback should trigger.

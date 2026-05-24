@@ -1,0 +1,62 @@
+groups:
+  - name: automl_infra_alerts
+    rules:
+      - alert: KafkaConsumerLagHigh
+        expr: kafka_consumer_group_lag{group="automl-ops-consumer"} > 10000
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Kafka consumer lag is high ({{ $value }})"
+          description: >
+            The AutoML Ops Kafka consumer group has a lag of {{ $value }} messages.
+            Prediction logs may be delayed.
+
+      - alert: RayClusterNodeDown
+        expr: ray_cluster_active_nodes < 2
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Ray cluster has fewer than 2 nodes"
+          description: >
+            The Ray cluster currently has {{ $value }} active nodes.
+            Distributed monitoring and training may be degraded.
+
+      - alert: MLflowServerDown
+        expr: up{job="mlflow"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "MLflow tracking server is unreachable"
+          description: >
+            The MLflow server is not responding. Drift logging and model
+            registry operations will fail.
+
+      - alert: PostgresConnectionFailure
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "PostgreSQL database is unreachable"
+          description: >
+            Cannot connect to the PostgreSQL metadata database.
+            Cooldown checks and audit logging will fail.
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.10
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Disk space below 10% on {{ $labels.instance }}"
+          description: >
+            Available disk space on {{ $labels.instance }} is {{ $value | humanizePercentage }}.
+            Consider cleaning up old artifacts or expanding storage.
